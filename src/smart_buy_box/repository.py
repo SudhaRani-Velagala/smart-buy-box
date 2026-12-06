@@ -1,4 +1,5 @@
 import pandas as pd
+from smart_buy_box.eligibility import filter_eligible_offers
 
 def load_csv(filepath):
     """Load a CSV file into a pandas DataFrame."""
@@ -22,8 +23,11 @@ def main():
     print(sellers.head(5))
     print(len(sellers))
 
-    joined = join_offers_with_sellers(offers, sellers)
-    print(joined.head(5))
-    print(len(joined))
+    joined_df = join_offers_with_sellers(offers, sellers)
+    print(joined_df.head(5))
+    print(len(joined_df))
+
+    eligible_offers = filter_eligible_offers(joined_df)
+    print(eligible_offers.head())
 if __name__ == "__main__":
     main()
