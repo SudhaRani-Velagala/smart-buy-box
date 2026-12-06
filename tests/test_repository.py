@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from src.smart_buy_box.repository import join_offers_with_sellers
+from smart_buy_box.repository import join_offers_with_sellers
 
 
 @pytest.fixture
