@@ -1,5 +1,8 @@
 import pandas as pd
 from smart_buy_box.eligibility import filter_eligible_offers
+from smart_buy_box.features import build_offer_features
+from smart_buy_box.policies import calculate_weighted_score
+from smart_buy_box.selection import select_buy_box_winners
 
 def load_csv(filepath):
     """Load a CSV file into a pandas DataFrame."""
@@ -29,5 +32,12 @@ def main():
 
     eligible_offers = filter_eligible_offers(joined_df)
     print(eligible_offers.head())
+    selected_offers= select_buy_box_winners(eligible_offers)
+    print(selected_offers.head(5))
+
+    scored_offers = build_offer_features(eligible_offers)
+    scored_offers["weighted_score"] = calculate_weighted_score(scored_offers)
+    print(scored_offers[["item_id", "offer_id", "weighted_score"]].head())
+    
 if __name__ == "__main__":
     main()
