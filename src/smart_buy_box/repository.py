@@ -2,7 +2,11 @@ import pandas as pd
 from smart_buy_box.eligibility import filter_eligible_offers
 from smart_buy_box.features import build_offer_features
 from smart_buy_box.policies import calculate_weighted_score
-from smart_buy_box.selection import select_buy_box_winners
+from smart_buy_box.selection import (
+    select_buy_box_winners,
+    select_weighted_winners,
+)
+from scripts.evaluate_policies import compare_policy_winners
 
 def load_csv(filepath):
     """Load a CSV file into a pandas DataFrame."""
@@ -27,17 +31,26 @@ def main():
     print(len(sellers))
 
     joined_df = join_offers_with_sellers(offers, sellers)
-    print(joined_df.head(5))
-    print(len(joined_df))
-
     eligible_offers = filter_eligible_offers(joined_df)
-    print(eligible_offers.head())
-    selected_offers= select_buy_box_winners(eligible_offers)
-    print(selected_offers.head(5))
 
+    # Baseline: choose the cheapest eligible offer per item.
+    price_winners = select_buy_box_winners(eligible_offers)
+
+    # Weighted policy: build the features, score the offers, then select winners.
     scored_offers = build_offer_features(eligible_offers)
     scored_offers["weighted_score"] = calculate_weighted_score(scored_offers)
-    print(scored_offers[["item_id", "offer_id", "weighted_score"]].head())
+    weighted_winners = select_weighted_winners(scored_offers)
+
+    
+
+    print("\nPrice-only winners")
+    print(price_winners[["item_id", "offer_id", "item_price"]].head())
+
+    print("\nWeighted winners")
+    print(weighted_winners[["item_id", "offer_id", "weighted_score"]].head())
+
+    # Compare the winners from both policies
+    comparison = compare_policy_winners(price_winners, weighted_winners)
     
 if __name__ == "__main__":
     main()
