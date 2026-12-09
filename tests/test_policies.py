@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 
 from scripts.evaluate_policies import compare_policy_winners
-from smart_buy_box.features import build_offer_features
+from smart_buy_box.features import build_offer_features, compute_bayesian_rating
 from smart_buy_box.policies import calculate_weighted_score
 from smart_buy_box.selection import (
     select_buy_box_winners,
@@ -56,3 +56,36 @@ def test_weighted_policy_changes_winner_and_reports_tradeoffs():
     assert result["price_change"] == 10
     assert result["delivery_days_change"] == -4
     assert result["rating_change"] == pytest.approx(0.75)
+
+
+def test_bayesian_rating_changes_buy_box_winner():
+    eligible_offers = pd.DataFrame({
+        "item_id": ["P001", "P001"],
+        "offer_id": ["O001", "O002"],
+        "item_price": [100, 100],
+        "delivery_days": [2, 2],
+        "average_rating": [5.0, 5.0],
+        "review_count": [1, 100],
+    })
+
+    # Raw ratings tie, so the lower offer ID wins.
+    baseline_offers = build_offer_features(eligible_offers)
+    baseline_offers["weighted_score"] = calculate_weighted_score(baseline_offers)
+    baseline_winners = select_weighted_winners(baseline_offers)
+
+    # Change only the seller-rating feature and recompute the total.
+    bayesian_offers = baseline_offers.copy()
+    bayesian_offers["seller_rating_score"] = compute_bayesian_rating(
+        bayesian_offers["average_rating"],
+        bayesian_offers["review_count"],
+        prior_rating=4.0,
+        prior_weight=10.0,
+    )
+    bayesian_offers["weighted_score"] = calculate_weighted_score(bayesian_offers)
+    bayesian_winners = select_weighted_winners(bayesian_offers)
+
+    assert bayesian_offers["seller_rating_score"].tolist() == pytest.approx(
+        [45 / 55, 540 / 550]
+    )
+    assert baseline_winners["offer_id"].tolist() == ["O001"]
+    assert bayesian_winners["offer_id"].tolist() == ["O002"]

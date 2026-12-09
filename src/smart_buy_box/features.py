@@ -45,3 +45,21 @@ def build_offer_features(eligible_offers: pd.DataFrame) -> pd.DataFrame:
         eligible_offers
     )
     return scored_offers
+
+def compute_bayesian_rating(
+    average_rating: pd.Series,
+    review_count: pd.Series,
+    prior_rating: float = 4.0,
+    prior_weight: float = 10.0,
+) -> pd.Series:
+    """Adjust seller ratings using review counts and scale them to 0–1."""
+    seller_points = average_rating * review_count
+    prior_points = prior_rating * prior_weight
+
+    total_points = seller_points + prior_points
+    total_weight = review_count + prior_weight
+
+    adjusted_rating = total_points / total_weight
+    return adjusted_rating / 5.0
+
+
