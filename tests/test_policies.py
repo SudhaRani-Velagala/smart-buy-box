@@ -1,7 +1,10 @@
 import pandas as pd
 import pytest
 
-from scripts.evaluate_policies import compare_policy_winners
+from scripts.evaluate_policies import (
+    compare_policy_winners,
+    summarize_policy_comparison,
+)
 from smart_buy_box.features import build_offer_features, compute_bayesian_rating
 from smart_buy_box.policies import calculate_weighted_score
 from smart_buy_box.selection import (
@@ -89,3 +92,35 @@ def test_bayesian_rating_changes_buy_box_winner():
     )
     assert baseline_winners["offer_id"].tolist() == ["O001"]
     assert bayesian_winners["offer_id"].tolist() == ["O002"]
+def test_summarize_policy_comparison_includes_zero_changes():
+    comparison = pd.DataFrame({
+        "winner_changed": [True, True, False],
+        "price_change": [10, 0, 0],
+        "delivery_days_change": [-4, 0, 0],
+    })
+
+    summary = summarize_policy_comparison(comparison)
+
+    assert len(summary) == 1
+    result = summary.iloc[0]
+    assert result["Items_compared"] == 3
+    assert result["Winners_changed"] == 2
+    assert result["Winner_change_rate"] == pytest.approx(2 / 3)
+    assert result["Average_price_change"] == pytest.approx(5.0)
+    assert result["Average_delivery_days_change"] == pytest.approx(-2.0)
+
+
+def test_summarize_policy_comparison_when_no_winners_change():
+    comparison = pd.DataFrame({
+        "winner_changed": [False, False],
+        "price_change": [0, 0],
+        "delivery_days_change": [0, 0],
+    })
+
+    result = summarize_policy_comparison(comparison).iloc[0]
+
+    assert result["Items_compared"] == 2
+    assert result["Winners_changed"] == 0
+    assert result["Winner_change_rate"] == 0.0
+    assert pd.isna(result["Average_price_change"])
+    assert pd.isna(result["Average_delivery_days_change"])

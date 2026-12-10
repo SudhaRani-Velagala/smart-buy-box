@@ -30,3 +30,20 @@ def compare_policy_winners(
     )
 
     return comparison
+
+def summarize_policy_comparison(comparison: pd.DataFrame) -> pd.DataFrame:
+    """Return a summary of the comparison between two policies."""
+
+    Items_compared = len(comparison)
+    Winners_changed = comparison["winner_changed"].sum()
+    changed_items = comparison.loc[comparison["winner_changed"]]
+    average_price_change = changed_items["price_change"].mean()
+    average_delivery_days_change = changed_items["delivery_days_change"].mean()
+    summary = pd.DataFrame({
+        "Items_compared": [Items_compared], 
+        "Winners_changed": [Winners_changed],
+        "Winner_change_rate": [Winners_changed / Items_compared if Items_compared > 0 else 0],
+        "Average_price_change": [average_price_change],
+        "Average_delivery_days_change": [average_delivery_days_change]
+    })
+    return summary
